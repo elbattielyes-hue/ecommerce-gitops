@@ -1,0 +1,38 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: ecommerce
+  namespace: argocd
+spec:
+  generators:
+  - list:
+      elements:
+      - env: dev
+        cluster: https://kubernetes.default.svc
+        revision: main
+      - env: staging
+        cluster: https://kubernetes.default.svc
+        revision: main
+      - env: production
+        cluster: https://kubernetes.default.svc
+        revision: main
+  template:
+    metadata:
+      name: 'ecommerce-{{env}}'
+      labels:
+        environment: '{{env}}'
+    spec:
+      project: ecommerce
+      source:
+        repoURL: https://github.com/elbattielyes-hue/ecommerce-gitops.git
+        targetRevision: '{{revision}}'
+        path: overlays/{{env}}
+      destination:
+        server: '{{cluster}}'
+        namespace: 'ecommerce-{{env}}'
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+        - CreateNamespace=true
